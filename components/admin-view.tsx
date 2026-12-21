@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { AccountStatus, Category, Order, OrderStatus, Product, PublicCustomer, Settings } from "@/lib/types";
+import type { Category, Order, OrderStatus, Product, PublicCustomer, Settings } from "@/lib/types";
 import { pkr, statusLabel } from "@/lib/format";
 
 const field = "w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand";
@@ -20,6 +20,32 @@ const emptyProduct = {
   imageUrl: "",
 };
 
+async function compressPhoto(file: File) {
+  const looksLikeImage = file.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name);
+  if (!looksLikeImage) throw new Error("Please choose a photo from the gallery or camera");
+
+  try {
+    const bitmap = await createImageBitmap(file);
+    const max = 1600;
+    const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) {
+      bitmap.close();
+      return file;
+    }
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+    if (!blob) return file;
+    return new File([blob], "product.jpg", { type: "image/jpeg" });
+  } catch {
+    return file;
+  }
+}
+
 export function AdminView() {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [password, setPassword] = useState("");
@@ -33,6 +59,8 @@ export function AdminView() {
   const [form, setForm] = useState(emptyProduct);
   const [editing, setEditing] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [photoError, setPhotoError] = useState("");
 
   async function loadCatalog() {
     const response = await fetch("/api/products", { cache: "no-store" });
@@ -110,8 +138,30 @@ export function AdminView() {
     setTab("products");
   }
 
+  async function uploadPhoto(file: File | undefined) {
+    if (!file) return;
+    setPhotoError("");
+    setUploading(true);
+    try {
+      const photo = await compressPhoto(file);
+      const body = new FormData();
+      body.append("file", photo);
+      const response = await fetch("/api/uploads", { method: "POST", body });
+      const data = (await response.json()) as { imageUrl?: string; error?: string };
+      if (!response.ok || !data.imageUrl) {
+        throw new Error(data.error || "Could not upload the photo");
+      }
+      setForm((current) => ({ ...current, imageUrl: data.imageUrl ?? "" }));
+    } catch (error) {
+      setPhotoError(error instanceof Error ? error.message : "Could not upload the photo");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function saveProduct(event: React.FormEvent) {
     event.preventDefault();
+    if (uploading) return;
     setMessage("");
     const payload = {
       ...form,
@@ -131,6 +181,7 @@ export function AdminView() {
     }
     setEditing(null);
     setForm({ ...emptyProduct, categoryId: categories[0]?.id ?? "cosmetics" });
+    setPhotoError("");
     setMessage(editing ? "Product updated" : "Product added");
     await loadCatalog();
   }
@@ -139,15 +190,6 @@ export function AdminView() {
     if (!window.confirm("Delete this product?")) return;
     await fetch(`/api/products/${id}`, { method: "DELETE" });
     await loadCatalog();
-  }
-
-  async function setCustomerStatus(id: string, status: AccountStatus) {
-    await fetch(`/api/customers/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    });
-    await loadCustomers();
   }
 
   async function setStatus(id: string, status: OrderStatus) {
@@ -223,7 +265,7 @@ export function AdminView() {
           <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
             <form onSubmit={saveProduct} className="h-fit space-y-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
               <h2 className="font-semibold">{editing ? "Edit product" : "Add product"}</h2>
-              <p className="text-xs leading-relaxed text-gray-400">Sample items are already in the catalog. Replace them with your own name, prices, and photo link.</p>
+              <p className="text-xs leading-relaxed text-gray-400">Sample items are already in the catalog. Replace them with your own name, prices, and a photo from the phone.</p>
               <input required className={field} placeholder="Name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
               <select className={field} value={form.categoryId} onChange={(event) => setForm({ ...form, categoryId: event.target.value })}>
                 {categories.map((category) => (
@@ -239,11 +281,39 @@ export function AdminView() {
                 <input className={field} inputMode="numeric" placeholder="Stock" value={form.stock} onChange={(event) => setForm({ ...form, stock: event.target.value })} />
                 <input className={field} inputMode="numeric" placeholder="Min wholesale qty" value={form.minimumWholesaleQuantity} onChange={(event) => setForm({ ...form, minimumWholesaleQuantity: event.target.value })} />
               </div>
-              <input className={field} placeholder="Image URL (optional)" value={form.imageUrl} onChange={(event) => setForm({ ...form, imageUrl: event.target.value })} />
+              <div className="space-y-2 rounded-xl border border-dashed border-gray-200 bg-gray-50 p-3">
+                {form.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={form.imageUrl} alt="" className="h-36 w-full rounded-xl object-cover" />
+                ) : (
+                  <p className="text-center text-xs text-gray-400">No photo yet</p>
+                )}
+                <label className="relative flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-white px-3 py-2.5 text-sm font-semibold text-brand ring-1 ring-gray-200">
+                  {uploading ? "Uploading photo..." : form.imageUrl ? "Change photo" : "Upload photo from phone"}
+                  <input
+                    type="file"
+                    accept="image/*,.heic,.heif"
+                    className="absolute inset-0 cursor-pointer opacity-0"
+                    disabled={uploading}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      void uploadPhoto(file);
+                    }}
+                  />
+                </label>
+                {form.imageUrl ? (
+                  <button type="button" className="w-full text-xs text-gray-400" onClick={() => setForm({ ...form, imageUrl: "" })}>
+                    Remove photo
+                  </button>
+                ) : null}
+                {photoError ? <p className="text-xs text-red-600">{photoError}</p> : null}
+              </div>
+              <input className={field} placeholder="Or paste image URL (optional)" value={form.imageUrl} onChange={(event) => setForm({ ...form, imageUrl: event.target.value })} />
               <textarea className={field} rows={2} placeholder="Short description" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} />
-              <button className="w-full rounded-xl bg-brand py-2.5 text-sm font-semibold text-white">{editing ? "Update" : "Add product"}</button>
+              <button disabled={uploading} className="w-full rounded-xl bg-brand py-2.5 text-sm font-semibold text-white disabled:opacity-60">{editing ? "Update" : "Add product"}</button>
               {editing ? (
-                <button type="button" className="w-full text-sm text-gray-400" onClick={() => { setEditing(null); setForm({ ...emptyProduct, categoryId: categories[0]?.id ?? "" }); }}>
+                <button type="button" className="w-full text-sm text-gray-400" onClick={() => { setEditing(null); setPhotoError(""); setForm({ ...emptyProduct, categoryId: categories[0]?.id ?? "" }); }}>
                   Cancel edit
                 </button>
               ) : null}
@@ -251,6 +321,12 @@ export function AdminView() {
             <div className="space-y-2">
               {products.map((product) => (
                 <div key={product.id} className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 ring-1 ring-gray-100">
+                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-gray-50">
+                    {product.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={product.imageUrl} alt="" className="h-full w-full object-cover" />
+                    ) : null}
+                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-gray-900">{product.name}</p>
                     <p className="text-xs text-gray-400">
@@ -300,16 +376,9 @@ export function AdminView() {
           <div className="space-y-3">
             {customers.length === 0 ? <p className="rounded-2xl bg-white px-4 py-10 text-center text-sm text-gray-400">No customer accounts yet.</p> : null}
             {customers.map((person) => (
-              <article key={person.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 ring-1 ring-gray-100">
-                <div>
-                  <p className="font-semibold">{person.name} · {person.accountType}</p>
-                  <p className="text-xs text-gray-400">{person.phone}{person.shopName ? ` · ${person.shopName}` : ""} · {person.city}</p>
-                </div>
-                <select className="rounded-xl border border-gray-200 px-2 py-1.5 text-sm capitalize" value={person.status} onChange={(event) => void setCustomerStatus(person.id, event.target.value as AccountStatus)}>
-                  <option value="active">Active</option>
-                  <option value="pending">Pending</option>
-                  <option value="rejected">Rejected</option>
-                </select>
+              <article key={person.id} className="rounded-2xl bg-white p-4 ring-1 ring-gray-100">
+                <p className="font-semibold">{person.name}</p>
+                <p className="text-xs text-gray-400">{person.phone}{person.shopName ? ` · ${person.shopName}` : ""} · {person.city}</p>
               </article>
             ))}
           </div>

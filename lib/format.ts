@@ -76,10 +76,6 @@ export function toPublicCustomer(customer: Customer): PublicCustomer {
   };
 }
 
-export function canUseWholesale(customer: PublicCustomer | null) {
-  return customer?.accountType === "wholesale" && customer.status === "active";
-}
-
 export function statusLabel(status: OrderStatus) {
   const labels: Record<OrderStatus, string> = {
     new: "New",

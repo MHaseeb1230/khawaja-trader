@@ -64,7 +64,6 @@ export function RegisterForm() {
     city: "Rawalpindi",
     address: "",
     shopName: "",
-    accountType: "retail" as "retail" | "wholesale",
   });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -91,11 +90,7 @@ export function RegisterForm() {
   return (
     <form onSubmit={submit} className="mx-auto mt-10 w-full max-w-md space-y-3 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
       <h1 className="font-heading text-2xl font-bold text-gray-900">Create account</h1>
-      <p className="text-sm text-gray-500">Retail can order immediately. Wholesale prices start after the shop approves your account.</p>
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => setForm({ ...form, accountType: "retail" })} className={`rounded-xl py-2 text-sm font-semibold ${form.accountType === "retail" ? "bg-brand text-white" : "bg-gray-100 text-gray-600"}`}>Retail</button>
-        <button type="button" onClick={() => setForm({ ...form, accountType: "wholesale" })} className={`rounded-xl py-2 text-sm font-semibold ${form.accountType === "wholesale" ? "bg-brand text-white" : "bg-gray-100 text-gray-600"}`}>Wholesale</button>
-      </div>
+      <p className="text-sm text-gray-500">Create an account to place orders. Use the Wholesale switch for wholesale prices and minimum quantity.</p>
       <input required className={field} placeholder="Your name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
       <input required className={field} inputMode="tel" placeholder="03XXXXXXXXX" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} />
       <input required type="password" minLength={6} className={field} placeholder="Password, at least 6 characters" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
@@ -104,9 +99,7 @@ export function RegisterForm() {
         <option>Islamabad</option>
       </select>
       <textarea required rows={2} className={field} placeholder="Address" value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} />
-      {form.accountType === "wholesale" ? (
-        <input required className={field} placeholder="Shop name" value={form.shopName} onChange={(event) => setForm({ ...form, shopName: event.target.value })} />
-      ) : null}
+      <input className={field} placeholder="Shop name (optional)" value={form.shopName} onChange={(event) => setForm({ ...form, shopName: event.target.value })} />
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       <button disabled={busy} className="w-full rounded-xl bg-brand py-2.5 text-sm font-semibold text-white">{busy ? "Creating..." : "Create account"}</button>
       <p className="text-center text-sm text-gray-500">

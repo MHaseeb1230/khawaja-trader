@@ -87,7 +87,7 @@ export function CheckoutView() {
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
         <div className="rounded-3xl bg-white px-6 py-10 shadow-sm ring-1 ring-gray-100">
           <h1 className="font-heading text-2xl font-bold text-gray-900">Sign in to place an order</h1>
-          <p className="mt-2 text-sm text-gray-500">Your cart stays saved. Retail accounts can order right away. Wholesale opens after approval.</p>
+          <p className="mt-2 text-sm text-gray-500">Your cart stays saved. Sign in to place the order.</p>
           <div className="mt-6 flex flex-col gap-2">
             <Link href="/login?next=/checkout" className="rounded-xl bg-brand py-2.5 text-sm font-semibold text-white">Login</Link>
             <Link href="/register?next=/checkout" className="rounded-xl border border-gray-200 py-2.5 text-sm font-semibold text-gray-700">Create account</Link>
@@ -125,11 +125,6 @@ export function CheckoutView() {
       <div>
         <h1 className="font-heading text-2xl font-bold text-gray-900">Checkout</h1>
         <p className="mt-1 text-sm text-gray-500">Cash on delivery in Rawalpindi and Islamabad. Signed in as {customer.name}.</p>
-        {customer.accountType === "wholesale" && customer.status !== "active" ? (
-          <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            Your wholesale account is {customer.status}. This order will use retail prices until it is approved.
-          </p>
-        ) : null}
         <form
           className="mt-6 space-y-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-100"
           onSubmit={(event) => {

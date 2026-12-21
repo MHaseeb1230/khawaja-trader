@@ -62,6 +62,11 @@ function supabase() {
   return supabaseClient;
 }
 
+export function supabaseAdmin() {
+  if (!configured()) return null;
+  return supabase();
+}
+
 type Remote = Database | "missing" | "empty";
 
 function functionMissing(error: { message?: string; code?: string }) {

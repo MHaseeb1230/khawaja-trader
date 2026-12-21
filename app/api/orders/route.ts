@@ -50,10 +50,6 @@ export async function POST(request: Request) {
   const result = await updateDb((db) => {
     const customer = db.customers.find((item) => item.id === customerId);
     if (!customer) return { error: "Sign in required", status: 401 as const };
-    const wholesaleOk = customer.accountType === "wholesale" && customer.status === "active";
-    if (mode === "wholesale" && !wholesaleOk) {
-      return { error: "Wholesale prices need an approved shopkeeper account", status: 403 as const };
-    }
     const orderItems = [];
     for (const raw of items) {
       const product = db.products.find((item) => item.id === raw.productId);

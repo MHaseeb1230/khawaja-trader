@@ -6,7 +6,7 @@ import { useStore } from "@/components/store";
 import { orderMessage, pkr, priceOf, whatsappLink } from "@/lib/format";
 
 export function ProductDetail({ id }: { id: string }) {
-  const { products, categories, settings, loading, priceMode, setPriceMode, addToCart, wholesaleUnlocked } = useStore();
+  const { products, categories, settings, loading, priceMode, setPriceMode, addToCart } = useStore();
   const product = products.find((item) => item.id === id);
   const [qty, setQty] = useState(1);
   const category = categories.find((item) => item.id === product?.categoryId);
@@ -60,7 +60,6 @@ export function ProductDetail({ id }: { id: string }) {
             <span className="text-lg font-bold">{pkr(product.wholesalePrice)}</span>
           </button>
         </div>
-        {!wholesaleUnlocked ? <p className="mt-2 text-xs text-gray-400">Wholesale ordering needs an approved shopkeeper account.</p> : null}
         <div className="mt-5 flex items-center gap-3">
           <div className="flex items-center rounded-xl border border-gray-200">
             <button type="button" className="px-3 py-2" onClick={() => setQty((current) => Math.max(1, current - 1))}>−</button>

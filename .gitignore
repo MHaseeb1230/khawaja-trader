@@ -42,3 +42,4 @@ next-env.d.ts
 
 # shop data created on first run
 /data/store.json
+/data/uploads

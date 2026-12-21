@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import type { CartLine, Category, PriceMode, Product, PublicCustomer, Settings } from "@/lib/types";
-import { canUseWholesale, priceOf } from "@/lib/format";
+import { priceOf } from "@/lib/format";
 
 const CART_KEY = "kt-cart";
 const MODE_KEY = "kt-price-mode";
@@ -41,7 +41,6 @@ type StoreValue = {
   notice: string;
   customer: PublicCustomer | null;
   customerReady: boolean;
-  wholesaleUnlocked: boolean;
   setPriceMode: (mode: PriceMode) => void;
   setCartOpen: (open: boolean) => void;
   addToCart: (productId: string, qty?: number) => void;
@@ -76,7 +75,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [customer, setCustomer] = useState<PublicCustomer | null>(null);
   const [customerReady, setCustomerReady] = useState(false);
-  const wholesaleUnlocked = canUseWholesale(customer);
 
   const refresh = useCallback(async () => {
     const response = await fetch("/api/products", { cache: "no-store" });
@@ -127,28 +125,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [priceMode, ready]);
 
   useEffect(() => {
-    if (!customerReady) return;
-    if (priceMode === "wholesale" && !wholesaleUnlocked) setPriceModeState("retail");
-  }, [customerReady, priceMode, wholesaleUnlocked]);
-
-  useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(""), 2200);
     return () => window.clearTimeout(timer);
   }, [notice]);
 
   const setPriceMode = useCallback((mode: PriceMode) => {
-    if (mode === "wholesale" && !wholesaleUnlocked) {
-      setNotice(
-        customer?.accountType === "wholesale"
-          ? "Wholesale is waiting for approval. You can order at retail prices for now."
-          : "Wholesale prices open after a shopkeeper account is approved.",
-      );
-      setPriceModeState("retail");
-      return;
-    }
     setPriceModeState(mode);
-  }, [customer, wholesaleUnlocked]);
+  }, []);
 
   const addToCart = useCallback((productId: string, qty = 1) => {
     const product = products.find((item) => item.id === productId);
@@ -221,7 +205,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     notice,
     customer,
     customerReady,
-    wholesaleUnlocked,
     setPriceMode,
     setCartOpen,
     addToCart,

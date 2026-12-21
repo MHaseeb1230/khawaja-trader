@@ -44,7 +44,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-50 border-b border-gray-100 bg-white shadow-sm">
           <div className="bg-amber-500 px-4 py-1.5 text-center text-white">
             <p className="text-xs font-medium tracking-wide">
-              Sign in to order. Cash on delivery in {settings.city}. Wholesale prices open after approval.
+              Sign in to order. Cash on delivery in {settings.city}. Wholesale uses the product minimum quantity.
             </p>
           </div>
           <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:px-6">
